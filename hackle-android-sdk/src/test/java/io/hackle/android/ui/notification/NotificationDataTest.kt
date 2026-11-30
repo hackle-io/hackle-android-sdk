@@ -6,6 +6,7 @@ import io.hackle.android.mock.MockBundle
 import io.mockk.every
 import io.mockk.mockk
 import org.hamcrest.CoreMatchers.`is`
+import org.hamcrest.CoreMatchers.nullValue
 import org.hamcrest.MatcherAssert.assertThat
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -60,6 +61,82 @@ class NotificationDataTest {
         assertThat(result.largeImageUrl, `is`("https://bar.com"))
         assertThat(result.link, `is`("foo://bar"))
         assertTrue(result.debug)
+    }
+
+    @Test
+    fun `parse buttons without changing message click values`() {
+        val intent = mockk<Intent>()
+        val payload = mapOf<String, Any>(
+            "workspaceId" to 1,
+            "environmentId" to 2,
+            "clickAction" to "APP_OPEN",
+            "buttons" to mapOf(
+                "categoryId" to "category",
+                "items" to listOf(
+                    mapOf("title" to "Open", "type" to "PRIMARY", "clickAction" to "DEEP_LINK", "link" to "https://example.com"),
+                    mapOf("title" to "Later", "clickAction" to "APP_OPEN")
+                )
+            )
+        )
+        every { intent.extras } returns MockBundle.create(mapOf(
+            "google.message_id" to "message",
+            "hackle" to payload.toJson()
+        ))
+
+        val data = requireNotNull(NotificationData.from(intent))
+        assertThat(data.buttons.size, `is`(2))
+        assertThat(data.buttons[0], `is`(NotificationButton("Open", NotificationClickAction.DEEP_LINK, "https://example.com", "PRIMARY")))
+        assertThat(data.buttons[1], `is`(NotificationButton("Later", NotificationClickAction.APP_OPEN, null, null)))
+        assertThat(data.clickAction, `is`(NotificationClickAction.APP_OPEN))
+        assertThat(data.link, `is`(nullValue()))
+    }
+
+    @Test
+    fun `skip button without click action`() {
+        val data = parseButtons(
+            listOf(
+                mapOf("title" to "Open", "clickAction" to "APP_OPEN"),
+                mapOf("title" to "Later")
+            )
+        )
+        assertThat(data.buttons, `is`(listOf(NotificationButton("Open", NotificationClickAction.APP_OPEN, null, null))))
+    }
+
+    @Test
+    fun `skip button with unknown click action`() {
+        val data = parseButtons(
+            listOf(
+                mapOf("title" to "Open", "clickAction" to "DEEP_LINK", "link" to "https://example.com"),
+                mapOf("title" to "Close", "clickAction" to "DISMISS")
+            )
+        )
+        assertThat(data.buttons, `is`(listOf(NotificationButton("Open", NotificationClickAction.DEEP_LINK, "https://example.com", null))))
+        assertThat(data.clickAction, `is`(NotificationClickAction.APP_OPEN))
+    }
+
+    @Test
+    fun `skip button without title`() {
+        val data = parseButtons(
+            listOf(
+                mapOf("title" to "Open", "clickAction" to "APP_OPEN"),
+                mapOf("clickAction" to "APP_OPEN")
+            )
+        )
+        assertThat(data.buttons, `is`(listOf(NotificationButton("Open", NotificationClickAction.APP_OPEN, null, null))))
+    }
+
+    private fun parseButtons(items: List<Map<String, Any>>): NotificationData {
+        val intent = mockk<Intent>()
+        val payload = mapOf<String, Any>(
+            "workspaceId" to 1,
+            "environmentId" to 2,
+            "buttons" to mapOf("items" to items)
+        )
+        every { intent.extras } returns MockBundle.create(mapOf(
+            "google.message_id" to "message",
+            "hackle" to payload.toJson()
+        ))
+        return requireNotNull(NotificationData.from(intent))
     }
 
     @Test

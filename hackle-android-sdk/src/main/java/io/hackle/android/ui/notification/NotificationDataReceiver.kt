@@ -6,7 +6,7 @@ import java.util.concurrent.Executor
 
 internal interface NotificationDataReceiver {
 
-    fun onNotificationDataReceived(data: NotificationData, timestamp: Long)
+    fun onNotificationDataReceived(data: NotificationData, clickData: NotificationClickData, timestamp: Long)
 }
 
 internal class DefaultNotificationDataReceiver(
@@ -14,14 +14,14 @@ internal class DefaultNotificationDataReceiver(
     private val repository: NotificationHistoryRepository,
 ) : NotificationDataReceiver {
 
-    override fun onNotificationDataReceived(data: NotificationData, timestamp: Long) {
-        saveInLocal(data, timestamp)
+    override fun onNotificationDataReceived(data: NotificationData, clickData: NotificationClickData, timestamp: Long) {
+        saveInLocal(data, clickData, timestamp)
     }
 
-    private fun saveInLocal(data: NotificationData, timestamp: Long) {
+    private fun saveInLocal(data: NotificationData, clickData: NotificationClickData, timestamp: Long) {
         executor.execute {
             try {
-                repository.save(data, timestamp)
+                repository.save(data, clickData, timestamp)
                 log.debug { "Saved notification data: ${data.pushMessageId}[${timestamp}]" }
             } catch (e: Exception) {
                 log.debug { "Notification data save error: $e" }
