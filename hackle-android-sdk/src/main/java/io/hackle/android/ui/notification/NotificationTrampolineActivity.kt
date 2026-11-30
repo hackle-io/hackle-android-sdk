@@ -3,6 +3,7 @@ package io.hackle.android.ui.notification
 import android.app.Activity
 import android.net.Uri
 import android.os.Bundle
+import androidx.core.app.NotificationManagerCompat
 import io.hackle.android.HackleApp
 import io.hackle.android.HackleUrlChannel
 import io.hackle.android.internal.platform.ManifestMetadata
@@ -23,22 +24,32 @@ internal class NotificationTrampolineActivity : Activity() {
             return
         }
 
+        val actionIndex = intent.getIntExtra(Constants.KEY_ACTION_INDEX, -1)
         val notificationData = NotificationData.from(intent)
-        if (notificationData == null) {
+        val clickData = notificationData?.let { NotificationClickData.from(it, actionIndex) }
+        if (notificationData == null || clickData == null) {
             log.debug { "Notification data parse error." }
             finish()
             return
         }
 
-        NotificationHandler.getInstance(this).handleNotificationData(notificationData)
-        trampoline(intent.data, notificationExtras, notificationData)
+        if (actionIndex >= 0) {
+            NotificationManagerCompat.from(this).cancel(Constants.NOTIFICATION_TAG, notificationData.notificationId)
+        }
+        NotificationHandler.getInstance(this).handleNotificationData(notificationData, clickData)
+        val link = if (actionIndex >= 0) {
+            clickData.link?.let(Uri::parse)
+        } else {
+            intent.data
+        }
+        trampoline(link, notificationExtras, clickData)
         finish()
     }
 
-    private fun trampoline(uri: Uri?, extras: Bundle, data: NotificationData) {
-        log.debug { "Notification click action: ${data.clickAction}" }
+    private fun trampoline(uri: Uri?, extras: Bundle, clickData: NotificationClickData) {
+        log.debug { "Notification click action: ${clickData.clickAction}" }
 
-        when (data.clickAction) {
+        when (clickData.clickAction) {
             NotificationClickAction.APP_OPEN -> {
                 LinkOpener.startLauncherActivity(this, extras)
             }

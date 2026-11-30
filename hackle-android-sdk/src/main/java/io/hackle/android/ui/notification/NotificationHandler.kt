@@ -18,8 +18,12 @@ internal class NotificationHandler(context: Context) {
         this.receiver = receiver
     }
 
-    fun handleNotificationData(data: NotificationData, timestamp: Long = System.currentTimeMillis()) {
-        receiver.onNotificationDataReceived(data, timestamp)
+    fun handleNotificationData(
+        data: NotificationData,
+        clickData: NotificationClickData,
+        timestamp: Long = System.currentTimeMillis()
+    ) {
+        receiver.onNotificationDataReceived(data, clickData, timestamp)
     }
 
     companion object {
