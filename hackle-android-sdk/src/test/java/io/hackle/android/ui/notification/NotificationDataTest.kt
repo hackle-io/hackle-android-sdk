@@ -92,6 +92,54 @@ class NotificationDataTest {
     }
 
     @Test
+    fun `skip button without click action`() {
+        val data = parseButtons(
+            listOf(
+                mapOf("title" to "Open", "clickAction" to "APP_OPEN"),
+                mapOf("title" to "Later")
+            )
+        )
+        assertThat(data.buttons, `is`(listOf(NotificationButton("Open", NotificationClickAction.APP_OPEN, null, null))))
+    }
+
+    @Test
+    fun `skip button with unknown click action`() {
+        val data = parseButtons(
+            listOf(
+                mapOf("title" to "Open", "clickAction" to "DEEP_LINK", "link" to "https://example.com"),
+                mapOf("title" to "Close", "clickAction" to "DISMISS")
+            )
+        )
+        assertThat(data.buttons, `is`(listOf(NotificationButton("Open", NotificationClickAction.DEEP_LINK, "https://example.com", null))))
+        assertThat(data.clickAction, `is`(NotificationClickAction.APP_OPEN))
+    }
+
+    @Test
+    fun `skip button without title`() {
+        val data = parseButtons(
+            listOf(
+                mapOf("title" to "Open", "clickAction" to "APP_OPEN"),
+                mapOf("clickAction" to "APP_OPEN")
+            )
+        )
+        assertThat(data.buttons, `is`(listOf(NotificationButton("Open", NotificationClickAction.APP_OPEN, null, null))))
+    }
+
+    private fun parseButtons(items: List<Map<String, Any>>): NotificationData {
+        val intent = mockk<Intent>()
+        val payload = mapOf<String, Any>(
+            "workspaceId" to 1,
+            "environmentId" to 2,
+            "buttons" to mapOf("items" to items)
+        )
+        every { intent.extras } returns MockBundle.create(mapOf(
+            "google.message_id" to "message",
+            "hackle" to payload.toJson()
+        ))
+        return requireNotNull(NotificationData.from(intent))
+    }
+
+    @Test
     fun `override channel id when default channel type`() {
         val intent = mockk<Intent>()
         val map = mapOf<String, Any>(

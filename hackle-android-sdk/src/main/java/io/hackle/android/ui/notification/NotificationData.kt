@@ -2,6 +2,7 @@ package io.hackle.android.ui.notification
 
 import android.content.Intent
 import io.hackle.android.internal.utils.json.parseJson
+import io.hackle.android.internal.workspace.config.parseEnumOrNull
 import io.hackle.android.ui.notification.Constants.DEFAULT_NOTIFICATION_CHANNEL_ID
 import io.hackle.android.ui.notification.Constants.HIGH_NOTIFICATION_CHANNEL_ID
 import io.hackle.android.ui.notification.Constants.KEY_BODY
@@ -102,19 +103,19 @@ internal data class NotificationData(
         
         private fun parseButtons(value: Any?): List<NotificationButton> {
             val items = (value as? Map<*, *>)?.get(Constants.KEY_ITEMS) as? List<*> ?: return emptyList()
-            return items.map { item ->
-                val button = item as? Map<*, *> ?: return emptyList()
-                val title = button[KEY_TITLE] as? String ?: return emptyList()
-                val action = runCatching {
-                    NotificationClickAction.from(button[KEY_CLICK_ACTION] as? String ?: NotificationClickAction.APP_OPEN.name)
-                }.getOrDefault(NotificationClickAction.APP_OPEN)
-                NotificationButton(
-                    title = title,
-                    clickAction = action,
-                    link = button[KEY_LINK] as? String,
-                    type = button[Constants.KEY_BUTTON_TYPE] as? String
-                )
-            }
+            return items.mapNotNull { parseButton(it) }
+        }
+
+        private fun parseButton(value: Any?): NotificationButton? {
+            val button = value as? Map<*, *> ?: return null
+            val title = button[KEY_TITLE] as? String ?: return null
+            val action = (button[KEY_CLICK_ACTION] as? String)?.let { parseEnumOrNull<NotificationClickAction>(it) } ?: return null
+            return NotificationButton(
+                title = title,
+                clickAction = action,
+                link = button[KEY_LINK] as? String,
+                type = button[Constants.KEY_BUTTON_TYPE] as? String
+            )
         }
 
         fun channelId(channelType: ChannelType, channelId: String?): String {
