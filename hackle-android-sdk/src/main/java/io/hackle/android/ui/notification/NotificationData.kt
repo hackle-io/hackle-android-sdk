@@ -2,6 +2,7 @@ package io.hackle.android.ui.notification
 
 import android.content.Intent
 import io.hackle.android.internal.utils.json.parseJson
+import io.hackle.android.internal.workspace.config.parseEnumOrNull
 import io.hackle.android.ui.notification.Constants.DEFAULT_NOTIFICATION_CHANNEL_ID
 import io.hackle.android.ui.notification.Constants.HIGH_NOTIFICATION_CHANNEL_ID
 import io.hackle.android.ui.notification.Constants.KEY_BODY
@@ -49,6 +50,7 @@ internal data class NotificationData(
     val journeyKey: Long?,
     val journeyNodeId: Long?,
     val campaignType: String?,
+    val buttons: List<NotificationButton> = emptyList(),
     val debug: Boolean,
 ) {
 
@@ -66,6 +68,7 @@ internal data class NotificationData(
                     hackle[KEY_CHANNEL_TYPE] as? String 
                         ?: ChannelType.HACKLE_DEFAULT.name
                 )
+                val buttons = parseButtons(hackle[Constants.KEY_BUTTONS])
                 return NotificationData(
                     channelId = channelId(channelType, hackle[KEY_CHANNEL_ID] as? String),
                     messageId = checkNotNull(data.getString(KEY_MESSAGE_ID)),
@@ -90,6 +93,7 @@ internal data class NotificationData(
                     journeyKey = (hackle[KEY_JOURNEY_KEY] as? Number)?.toLong(),
                     journeyNodeId = (hackle[KEY_JOURNEY_NODE_ID] as? Number)?.toLong(),
                     campaignType = hackle[KEY_CAMPAIGN_TYPE] as? String,
+                    buttons = buttons,
                     debug = hackle[KEY_DEBUG] as? Boolean ?: false
                 )
             } catch (_: Exception) {
@@ -97,6 +101,23 @@ internal data class NotificationData(
             return null
         }
         
+        private fun parseButtons(value: Any?): List<NotificationButton> {
+            val items = (value as? Map<*, *>)?.get(Constants.KEY_ITEMS) as? List<*> ?: return emptyList()
+            return items.mapNotNull { parseButton(it) }
+        }
+
+        private fun parseButton(value: Any?): NotificationButton? {
+            val button = value as? Map<*, *> ?: return null
+            val title = button[KEY_TITLE] as? String ?: return null
+            val action = (button[KEY_CLICK_ACTION] as? String)?.let { parseEnumOrNull<NotificationClickAction>(it) } ?: return null
+            return NotificationButton(
+                title = title,
+                clickAction = action,
+                link = button[KEY_LINK] as? String,
+                type = button[Constants.KEY_BUTTON_TYPE] as? String
+            )
+        }
+
         fun channelId(channelType: ChannelType, channelId: String?): String {
             return when(channelType) {
                 ChannelType.HACKLE_DEFAULT -> DEFAULT_NOTIFICATION_CHANNEL_ID

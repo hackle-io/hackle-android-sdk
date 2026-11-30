@@ -5,6 +5,7 @@ import android.content.pm.PackageManager
 import android.content.pm.ApplicationInfo
 import android.net.Uri
 import android.os.Bundle
+import androidx.core.app.NotificationManagerCompat
 import io.hackle.android.HackleApp
 import io.hackle.android.HackleDelegate
 import io.hackle.android.HackleUrlChannel
@@ -17,6 +18,7 @@ import io.hackle.android.ui.core.UrlHandler
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
+import io.mockk.mockkStatic
 import io.mockk.slot
 import io.mockk.spyk
 import io.mockk.unmockkAll
@@ -95,6 +97,7 @@ class NotificationTrampolineActivityTest {
         activityIntent = mockk(relaxed = true)
         every { activityIntent.extras } returns extras
         every { activityIntent.data } returns uri
+        every { activityIntent.getIntExtra(Constants.KEY_ACTION_INDEX, -1) } returns -1
         every { sut.intent } returns activityIntent
         return activityIntent
     }
@@ -367,5 +370,46 @@ class NotificationTrampolineActivityTest {
         val pending = PendingNotificationLinkStorage.drain()
         assertEquals(uri, pending?.uri)
         assertEquals(extras, pending?.extras)
+    }
+
+    @Test
+    fun `button click - handles click data and lands with clicked button link`() {
+        val uri = mockk<Uri>(relaxed = true)
+        val messageUri = mockk<Uri>(relaxed = true)
+        stubActivityIntent(uri = messageUri)
+        every { activityIntent.getIntExtra(Constants.KEY_ACTION_INDEX, -1) } returns 0
+
+        every { notificationData.clickAction } returns NotificationClickAction.APP_OPEN
+        every { notificationData.link } returns null
+        every { notificationData.buttons } returns listOf(
+            NotificationButton("Open", NotificationClickAction.DEEP_LINK, "https://example.com", "PRIMARY")
+        )
+        every { NotificationData.from(any()) } returns notificationData
+
+        mockkStatic(Uri::class)
+        every { Uri.parse("https://example.com") } returns uri
+        mockkStatic(NotificationManagerCompat::class)
+        every { NotificationManagerCompat.from(any()) } returns mockk(relaxed = true)
+
+        val delegate = mockk<HackleDelegate>(relaxed = true)
+        every { HackleApp.currentInstance() } returns appWith(DelegateUrlHandler(delegate))
+
+        callOnCreate()
+
+        verify(exactly = 1) {
+            notificationHandler.handleNotificationData(
+                notificationData,
+                withArg {
+                    assertEquals(NotificationClickArea.BUTTON, it.clickArea)
+                    assertEquals(NotificationClickAction.DEEP_LINK, it.clickAction)
+                    assertEquals("https://example.com", it.link)
+                    assertEquals("PRIMARY", it.buttonType)
+                },
+                any()
+            )
+        }
+        val context = slot<HackleUrlContext>()
+        verify(exactly = 1) { delegate.handleUrl(capture(context)) }
+        assertEquals(uri, context.captured.url)
     }
 }

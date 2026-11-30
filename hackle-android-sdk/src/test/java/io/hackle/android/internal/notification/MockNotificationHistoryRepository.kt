@@ -2,6 +2,7 @@ package io.hackle.android.internal.notification
 
 import io.hackle.android.internal.database.repository.NotificationHistoryRepository
 import io.hackle.android.internal.database.shared.NotificationHistoryEntity
+import io.hackle.android.ui.notification.NotificationClickData
 import io.hackle.android.ui.notification.NotificationData
 
 internal class MockNotificationHistoryRepository : NotificationHistoryRepository {
@@ -19,7 +20,7 @@ internal class MockNotificationHistoryRepository : NotificationHistoryRepository
         return data.count()
     }
 
-    override fun save(data: NotificationData, timestamp: Long) {
+    override fun save(data: NotificationData, clickData: NotificationClickData, timestamp: Long) {
         val map = getWorkspaceData(data.workspaceId, data.environmentId)
         val entity = NotificationHistoryEntity(
             historyId = incrementKey ++,
@@ -34,6 +35,10 @@ internal class MockNotificationHistoryRepository : NotificationHistoryRepository
             journeyKey = data.journeyKey,
             journeyNodeId = data.journeyNodeId,
             campaignType = data.campaignType,
+            clickArea = clickData.clickArea.name,
+            clickAction = clickData.clickAction.name,
+            clickValue = clickData.clickValue,
+            buttonType = clickData.buttonType,
             debug = data.debug
         )
         map[entity.historyId] = entity
