@@ -23,6 +23,9 @@ import io.hackle.android.internal.database.shared.NotificationHistoryEntity.Comp
 import io.hackle.android.internal.database.shared.NotificationHistoryEntity.Companion.COLUMN_WORKSPACE_ID
 import io.hackle.android.internal.database.shared.NotificationHistoryEntity.Companion.TABLE_NAME
 import io.hackle.android.internal.database.shared.SharedDatabase
+import io.hackle.android.ui.notification.NotificationClickAction
+import io.hackle.android.ui.notification.NotificationButton
+import io.hackle.android.ui.notification.NotificationClickData
 import io.hackle.android.ui.notification.NotificationData
 import io.mockk.MockKAnnotations
 import io.mockk.every
@@ -88,7 +91,7 @@ internal class NotificationHistoryRepositoryTest {
     fun save() {
         val data = mockk<NotificationData>(relaxed = true)
         val timestamp = System.currentTimeMillis()
-        sut.save(data, timestamp)
+        sut.save(data, clickData(), timestamp)
 
         verify(exactly = 1) { database.execute(readOnly = false, transaction = true, any()) }
         verify(exactly = 1) { db.insert(TABLE_NAME, any(), any()) }
@@ -100,7 +103,7 @@ internal class NotificationHistoryRepositoryTest {
         val timestamp = System.currentTimeMillis()
         every { db.insert(any(), any(), any()) } throws IllegalArgumentException()
 
-        sut.save(data, timestamp)
+        sut.save(data, clickData(), timestamp)
     }
 
     @Test
@@ -206,4 +209,13 @@ internal class NotificationHistoryRepositoryTest {
                 fail(actual = it)
             }
         }
+
+    private fun clickData(): NotificationClickData {
+        val data = mockk<NotificationData> {
+            every { buttons } returns listOf(
+                NotificationButton("Open", NotificationClickAction.DEEP_LINK, "https://example.com", "PRIMARY")
+            )
+        }
+        return requireNotNull(NotificationClickData.from(data, 0))
+    }
 }

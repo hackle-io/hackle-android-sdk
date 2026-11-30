@@ -4,13 +4,14 @@ import android.content.ContentValues
 import android.database.sqlite.SQLiteDatabase
 import io.hackle.android.internal.database.shared.NotificationHistoryEntity
 import io.hackle.android.internal.database.shared.SharedDatabase
+import io.hackle.android.ui.notification.NotificationClickData
 import io.hackle.android.ui.notification.NotificationData
 import io.hackle.sdk.core.internal.log.Logger
 
 internal interface NotificationHistoryRepository {
     fun count(workspaceId: Long, environmentId: Long): Int
 
-    fun save(data: NotificationData, timestamp: Long)
+    fun save(data: NotificationData, clickData: NotificationClickData, timestamp: Long)
 
     fun getEntities(workspaceId: Long, environmentId: Long, limit: Int? = null): List<NotificationHistoryEntity>
 
@@ -39,15 +40,15 @@ internal class NotificationHistoryRepositoryImpl(
             .use { statement -> statement.simpleQueryForLong() }
     }
 
-    override fun save(data: NotificationData, timestamp: Long) {
+    override fun save(data: NotificationData, clickData: NotificationClickData, timestamp: Long) {
         try {
-            database.execute(transaction = true) { db -> save(db, data, timestamp) }
+            database.execute(transaction = true) { db -> save(db, data, clickData, timestamp) }
         } catch (e: Exception) {
             log.error { "Failed to save notification: $e" }
         }
     }
 
-    private fun save(db: SQLiteDatabase, data: NotificationData, timestamp: Long) {
+    private fun save(db: SQLiteDatabase, data: NotificationData, clickData: NotificationClickData, timestamp: Long) {
         val values = ContentValues()
         values.put(NotificationHistoryEntity.COLUMN_WORKSPACE_ID, data.workspaceId)
         values.put(NotificationHistoryEntity.COLUMN_ENVIRONMENT_ID, data.environmentId)
@@ -60,10 +61,10 @@ internal class NotificationHistoryRepositoryImpl(
         values.put(NotificationHistoryEntity.COLUMN_JOURNEY_KEY, data.journeyKey)
         values.put(NotificationHistoryEntity.COLUMN_JOURNEY_NODE_ID, data.journeyNodeId)
         values.put(NotificationHistoryEntity.COLUMN_CAMPAIGN_TYPE, data.campaignType)
-        values.put(NotificationHistoryEntity.COLUMN_CLICK_AREA, data.clickArea.name)
-        values.put(NotificationHistoryEntity.COLUMN_CLICK_ACTION, data.clickAction.name)
-        values.put(NotificationHistoryEntity.COLUMN_CLICK_VALUE, data.clickValue)
-        values.put(NotificationHistoryEntity.COLUMN_BUTTON_TYPE, data.buttonType)
+        values.put(NotificationHistoryEntity.COLUMN_CLICK_AREA, clickData.clickArea.name)
+        values.put(NotificationHistoryEntity.COLUMN_CLICK_ACTION, clickData.clickAction.name)
+        values.put(NotificationHistoryEntity.COLUMN_CLICK_VALUE, clickData.clickValue)
+        values.put(NotificationHistoryEntity.COLUMN_BUTTON_TYPE, clickData.buttonType)
         values.put(NotificationHistoryEntity.COLUMN_DEBUG, data.debug)
         db.insert(NotificationHistoryEntity.TABLE_NAME, null, values)
     }

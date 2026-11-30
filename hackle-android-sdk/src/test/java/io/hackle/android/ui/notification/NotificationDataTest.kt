@@ -64,7 +64,7 @@ class NotificationDataTest {
     }
 
     @Test
-    fun `parse buttons and select clicked action`() {
+    fun `parse buttons without changing message click values`() {
         val intent = mockk<Intent>()
         val payload = mapOf<String, Any>(
             "workspaceId" to 1,
@@ -85,22 +85,10 @@ class NotificationDataTest {
 
         val data = requireNotNull(NotificationData.from(intent))
         assertThat(data.buttons.size, `is`(2))
-        assertThat(data.buttons[0].title, `is`("Open"))
-        assertThat(data.clickArea, `is`(NotificationClickArea.MESSAGE))
-
-        val clicked = requireNotNull(NotificationData.from(intent, 0))
-        assertThat(clicked.clickAction, `is`(NotificationClickAction.DEEP_LINK))
-        assertThat(clicked.clickArea, `is`(NotificationClickArea.BUTTON))
-        assertThat(clicked.buttonType, `is`("PRIMARY"))
-        assertThat(clicked.link, `is`("https://example.com"))
-
-        val appOpen = requireNotNull(NotificationData.from(intent, 1))
-        assertThat(appOpen.clickAction, `is`(NotificationClickAction.APP_OPEN))
-        assertThat(appOpen.clickArea, `is`(NotificationClickArea.BUTTON))
-        assertThat(appOpen.link, `is`(nullValue()))
-        assertThat(appOpen.buttonType, `is`(nullValue()))
-
-        assertThat(NotificationData.from(intent, 8), `is`(data))
+        assertThat(data.buttons[0], `is`(NotificationButton("Open", NotificationClickAction.DEEP_LINK, "https://example.com", "PRIMARY")))
+        assertThat(data.buttons[1], `is`(NotificationButton("Later", NotificationClickAction.APP_OPEN, null, null)))
+        assertThat(data.clickAction, `is`(NotificationClickAction.APP_OPEN))
+        assertThat(data.link, `is`(nullValue()))
     }
 
     @Test

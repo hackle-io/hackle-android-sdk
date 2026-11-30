@@ -50,27 +50,15 @@ internal data class NotificationData(
     val journeyNodeId: Long?,
     val campaignType: String?,
     val buttons: List<NotificationButton> = emptyList(),
-    val clickArea: NotificationClickArea = NotificationClickArea.MESSAGE,
-    val buttonType: String? = null,
     val debug: Boolean,
 ) {
 
     val notificationId: Int
         get() = messageId.hashCode()
 
-    val clickValue: String?
-        get() = when (clickAction) {
-            NotificationClickAction.APP_OPEN -> null
-            NotificationClickAction.DEEP_LINK -> link
-        }
-
     companion object {
 
         fun from(intent: Intent): NotificationData? {
-            return from(intent, -1)
-        }
-
-        fun from(intent: Intent, actionIndex: Int): NotificationData? {
             try {
                 val data = checkNotNull(intent.extras)
                 val hackle = checkNotNull(data.getString(KEY_HACKLE))
@@ -80,7 +68,6 @@ internal data class NotificationData(
                         ?: ChannelType.HACKLE_DEFAULT.name
                 )
                 val buttons = parseButtons(hackle[Constants.KEY_BUTTONS])
-                val button = buttons.getOrNull(actionIndex)
                 return NotificationData(
                     channelId = channelId(channelType, hackle[KEY_CHANNEL_ID] as? String),
                     messageId = checkNotNull(data.getString(KEY_MESSAGE_ID)),
@@ -96,18 +83,16 @@ internal data class NotificationData(
                     body = hackle[KEY_BODY] as? String,
                     thumbnailImageUrl = hackle[KEY_THUMBNAIL_IMAGE_URL] as? String,
                     largeImageUrl = hackle[KEY_LARGE_IMAGE_URL] as? String,
-                    clickAction = button?.clickAction ?: NotificationClickAction.from(
+                    clickAction = NotificationClickAction.from(
                         hackle[KEY_CLICK_ACTION] as? String
                             ?: NotificationClickAction.APP_OPEN.name
                     ),
-                    link = if (button != null) button.link else hackle[KEY_LINK] as? String,
+                    link = hackle[KEY_LINK] as? String,
                     journeyId = (hackle[KEY_JOURNEY_ID] as? Number)?.toLong(),
                     journeyKey = (hackle[KEY_JOURNEY_KEY] as? Number)?.toLong(),
                     journeyNodeId = (hackle[KEY_JOURNEY_NODE_ID] as? Number)?.toLong(),
                     campaignType = hackle[KEY_CAMPAIGN_TYPE] as? String,
                     buttons = buttons,
-                    clickArea = if (button != null) NotificationClickArea.BUTTON else NotificationClickArea.MESSAGE,
-                    buttonType = button?.type,
                     debug = hackle[KEY_DEBUG] as? Boolean ?: false
                 )
             } catch (_: Exception) {

@@ -1,7 +1,9 @@
 package io.hackle.android.internal.notification
 
 import io.hackle.android.internal.database.repository.NotificationHistoryRepository
+import io.hackle.android.internal.database.shared.NotificationHistoryEntity
 import io.hackle.android.internal.user.UserManager
+import io.hackle.android.ui.notification.NotificationClickData
 import io.hackle.android.ui.notification.NotificationData
 import io.hackle.android.ui.notification.NotificationDataReceiver
 import io.hackle.sdk.common.Event
@@ -31,7 +33,7 @@ internal class NotificationManager(
         coreExecutor.execute(FlushTask())
     }
 
-    override fun onNotificationDataReceived(data: NotificationData, timestamp: Long) {
+    override fun onNotificationDataReceived(data: NotificationData, clickData: NotificationClickData, timestamp: Long) {
         try {
             val workspace = workspaceFetcher.metadata()
             if (workspace == null ||
@@ -43,20 +45,54 @@ internal class NotificationManager(
                 } else {
                     log.debug { "Current environment(${workspace.id}:${workspace.environmentId}) is not same as notification environment(${data.workspaceId}:${data.environmentId})." }
                 }
-                saveInLocal(data, timestamp)
+                saveInLocal(data, clickData, timestamp)
                 return
             }
 
-            track(data.toTrackEvent(), userManager.currentUser, timestamp)
+            track(pushClickEvent(data, clickData), userManager.currentUser, timestamp)
         } catch (e: Throwable) {
             log.error(e) { "Failed to handle notification data: ${data.messageId}" }
         }
     }
 
-    private fun saveInLocal(data: NotificationData, timestamp: Long) {
+    private fun pushClickEvent(data: NotificationData, clickData: NotificationClickData): Event =
+        Event.Builder("\$push_click")
+            .property("push_message_id", data.pushMessageId)
+            .property("push_message_key", data.pushMessageKey)
+            .property("push_message_execution_id", data.pushMessageExecutionId)
+            .property("push_message_delivery_id", data.pushMessageDeliveryId)
+            .property("journey_id", data.journeyId)
+            .property("journey_key", data.journeyKey)
+            .property("journey_node_id", data.journeyNodeId)
+            .property("campaign_type", data.campaignType)
+            .property("push_message_click_area", clickData.clickArea.name)
+            .property("push_message_click_action", clickData.clickAction.name)
+            .property("push_message_click_value", clickData.clickValue)
+            .property("push_message_button_type", clickData.buttonType)
+            .property("debug", data.debug)
+            .build()
+
+    private fun pushClickEvent(entity: NotificationHistoryEntity): Event =
+        Event.Builder("\$push_click")
+            .property("push_message_id", entity.pushMessageId)
+            .property("push_message_key", entity.pushMessageKey)
+            .property("push_message_execution_id", entity.pushMessageExecutionId)
+            .property("push_message_delivery_id", entity.pushMessageDeliveryId)
+            .property("journey_id", entity.journeyId)
+            .property("journey_key", entity.journeyKey)
+            .property("journey_node_id", entity.journeyNodeId)
+            .property("campaign_type", entity.campaignType)
+            .property("push_message_click_area", entity.clickArea)
+            .property("push_message_click_action", entity.clickAction)
+            .property("push_message_click_value", entity.clickValue)
+            .property("push_message_button_type", entity.buttonType)
+            .property("debug", entity.debug)
+            .build()
+
+    private fun saveInLocal(data: NotificationData, clickData: NotificationClickData, timestamp: Long) {
         coreExecutor.execute {
             try {
-                repository.save(data, timestamp)
+                repository.save(data, clickData, timestamp)
                 log.debug { "Saved notification data: ${data.pushMessageId}[${timestamp}]" }
             } catch (e: Exception) {
                 log.debug { "Notification data save error: $e" }
@@ -108,7 +144,7 @@ internal class NotificationManager(
 
                     for (notification in notifications) {
                         track(
-                            event = notification.toTrackEvent(),
+                            event = pushClickEvent(notification),
                             user = user,
                             timestamp = notification.timestamp
                         )
