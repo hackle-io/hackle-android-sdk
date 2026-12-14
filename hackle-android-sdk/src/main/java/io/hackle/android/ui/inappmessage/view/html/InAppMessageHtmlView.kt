@@ -102,7 +102,7 @@ internal class InAppMessageHtmlView @JvmOverloads constructor(
             }
         } catch (e: Exception) {
             log.error { "Failed to resolve Html content: $e [${inAppMessage.id}]" }
-            runOnUiThread { close() }
+            runOnUiThread { dismiss() }
         }
     }
 
@@ -127,7 +127,7 @@ internal class InAppMessageHtmlView @JvmOverloads constructor(
             return
         }
         log.warn { "InAppMessage HTML did not become ready within ${LOAD_TIMEOUT_MILLIS}ms; closing [${inAppMessage.id}]" }
-        close()
+        dismiss()
     }
 
     inner class HtmlPageListener(
@@ -165,12 +165,12 @@ internal class InAppMessageHtmlView @JvmOverloads constructor(
 
         override fun onPageError() {
             cancelLoadTimeout()
-            close()
+            dismiss()
         }
 
         override fun onRenderProcessGone() {
             cancelLoadTimeout()
-            close()
+            dismiss()
         }
     }
 

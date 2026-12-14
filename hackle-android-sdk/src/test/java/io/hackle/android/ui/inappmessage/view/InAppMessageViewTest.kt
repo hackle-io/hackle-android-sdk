@@ -4,6 +4,8 @@ import android.app.Activity
 import android.view.KeyEvent
 import io.hackle.android.internal.inappmessage.present.presentation.InAppMessagePresentationContext
 import io.hackle.android.support.InAppMessages
+import io.hackle.android.support.attachFunctionCallRegistry
+import io.hackle.android.support.functionCallCount
 import io.hackle.android.ui.inappmessage.InAppMessageUi
 import io.mockk.every
 import io.mockk.mockk
@@ -11,6 +13,8 @@ import io.mockk.mockkObject
 import io.mockk.verify
 import org.junit.Before
 import org.junit.Test
+import strikt.api.expectThat
+import strikt.assertions.isEqualTo
 
 class InAppMessageViewTest {
 
@@ -71,6 +75,45 @@ class InAppMessageViewTest {
         // then
         verify(exactly = 0) { controller.close() }
         assert(!result) // should call super.onKeyDown which returns false
+    }
+
+    @Test
+    fun `close records function call and closes the controller`() {
+        // given
+        val registry = attachFunctionCallRegistry()
+
+        // when
+        view.close()
+
+        // then
+        expectThat(registry.functionCallCount("HackleInAppMessageView", "close()")).isEqualTo(1)
+        verify(exactly = 1) { controller.close() }
+    }
+
+    @Test
+    fun `dismiss closes the controller without recording function call`() {
+        // given
+        val registry = attachFunctionCallRegistry()
+
+        // when
+        view.dismiss()
+
+        // then
+        expectThat(registry.functionCallCount("HackleInAppMessageView", "close()")).isEqualTo(0)
+        verify(exactly = 1) { controller.close() }
+    }
+
+    @Test
+    fun `back button does not record function call`() {
+        // given
+        val registry = attachFunctionCallRegistry()
+        every { InAppMessageUi.instance.isBackButtonDismisses } returns true
+
+        // when
+        view.onKeyDown(KeyEvent.KEYCODE_BACK, null)
+
+        // then
+        expectThat(registry.functionCallCount("HackleInAppMessageView", "close()")).isEqualTo(0)
     }
 
     // Test implementation of InAppMessageView for testing purposes

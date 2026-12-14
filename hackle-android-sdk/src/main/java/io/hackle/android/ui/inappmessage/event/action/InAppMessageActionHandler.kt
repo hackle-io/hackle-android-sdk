@@ -29,7 +29,7 @@ internal class InAppMessageCloseActionHandler : InAppMessageActionHandler {
     }
 
     override fun handle(view: InAppMessageView, action: InAppMessage.Action) {
-        view.close()
+        view.dismiss()
     }
 }
 
@@ -84,7 +84,7 @@ private fun HackleUrlDispatcher.openInAppMessageLink(
         return
     }
     if (close) {
-        view.close()
+        view.dismiss()
     }
     if (!InAppMessageLinkPolicy.isAllowed(link)) {
         linkActionLog.warn { "InAppMessage link scheme is not allowed, not open link [${view.inAppMessage.id}]" }
@@ -103,13 +103,13 @@ internal class InAppMessageHideActionHandler(
 
     override fun handle(view: InAppMessageView, action: InAppMessage.Action) {
         if (view.presentationContext.decisionReason == DecisionReason.OVERRIDDEN) {
-            view.close()
+            view.dismiss()
             return
         }
 
         val durationMillis = action.hideDurationMillis ?: DEFAULT_HIDE_DURATION_MILLIS
         val expireAt = clock.currentMillis() + durationMillis
         storage.put(view.inAppMessage, expireAt)
-        view.close()
+        view.dismiss()
     }
 }

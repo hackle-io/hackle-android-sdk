@@ -100,7 +100,7 @@ internal class InAppMessageLinkAndCloseActionHandlerTest {
 
         // then
         verify(exactly = 1) {
-            view.close()
+            view.dismiss()
             urlDispatcher.open(activity, uri, HackleUrlChannel.IN_APP_MESSAGE, null)
         }
     }
@@ -120,6 +120,6 @@ internal class InAppMessageLinkAndCloseActionHandlerTest {
 
         // then
         verify { urlDispatcher wasNot Called }
-        verify(exactly = 1) { view.close() }
+        verify(exactly = 1) { view.dismiss() }
     }
 }

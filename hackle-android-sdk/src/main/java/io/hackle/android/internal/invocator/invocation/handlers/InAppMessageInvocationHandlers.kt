@@ -11,6 +11,8 @@ import io.hackle.android.internal.invocator.model.HandleInAppMessageViewInvocati
 import io.hackle.android.internal.invocator.model.InAppMessageViewEventDto
 import io.hackle.android.internal.invocator.model.toDto
 import io.hackle.android.internal.invocator.viewId
+import io.hackle.android.internal.monitoring.metric.FunctionCallMetrics
+import io.hackle.android.internal.monitoring.metric.FunctionVisibility
 import io.hackle.android.internal.task.TaskExecutors.runOnUiThread
 import io.hackle.android.internal.workspace.config.toActionOrNull
 import io.hackle.android.ui.inappmessage.event.InAppMessageViewEvent
@@ -24,6 +26,7 @@ internal class GetCurrentInAppMessageViewInvocationHandler(
     private val core: HackleAppCore
 ) : InvocationHandler<HackleInAppMessageViewDto> {
     override fun invoke(request: InvocationRequest): InvocationResponse<HackleInAppMessageViewDto> {
+        FunctionCallMetrics.record("GetCurrentInAppMessageViewInvocationHandler", "invoke(request)", visibility = FunctionVisibility.INTERNAL)
         val view = core.currentInAppMessageView ?: return InvocationResponse.success()
         val viewDto = view.toDto()
         return InvocationResponse.success(viewDto)
@@ -34,11 +37,12 @@ internal class CloseInAppMessageViewInvocationHandler(
     private val core: HackleAppCore
 ) : InvocationHandler<Unit> {
     override fun invoke(request: InvocationRequest): InvocationResponse<Unit> {
+        FunctionCallMetrics.record("CloseInAppMessageViewInvocationHandler", "invoke(request)", visibility = FunctionVisibility.INTERNAL)
         val viewId = checkParameterNotNull(request.parameters.viewId(), "viewId")
         val view = core.getInAppMessageView(viewId) ?: return InvocationResponse.success()
         runOnUiThread {
             try {
-                view.close()
+                view.dismiss()
             } catch (e: Throwable) {
                 log.error(e) { "Failed to close InAppMessageView invocation. viewId=[$viewId]" }
             }
@@ -55,6 +59,7 @@ internal class HandleInAppMessageViewInvocationHandler(
     private val core: HackleAppCore
 ) : InvocationHandler<Unit> {
     override fun invoke(request: InvocationRequest): InvocationResponse<Unit> {
+        FunctionCallMetrics.record("HandleInAppMessageViewInvocationHandler", "invoke(request)", visibility = FunctionVisibility.INTERNAL)
         val dto = request.parameters<HandleInAppMessageViewInvocationDto>()
         val view = core.getInAppMessageView(dto.viewId) ?: return InvocationResponse.success()
         val event = viewEvent(view, dto.event)
