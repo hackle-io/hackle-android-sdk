@@ -6,12 +6,15 @@ import io.hackle.android.internal.context.HackleAppContext
 import io.hackle.android.internal.invocator.invocation.InvocationHandlerFactory
 import io.hackle.android.internal.invocator.invocation.InvocationProcessor
 import io.hackle.android.internal.invocator.invocation.InvocationRequest
+import io.hackle.android.support.attachFunctionCallRegistry
+import io.hackle.android.support.functionCallCount
 import io.hackle.android.internal.utils.json.parseJson
 import io.hackle.sdk.common.*
 import io.hackle.sdk.common.decision.Decision
 import io.hackle.sdk.common.decision.DecisionReason
 import io.hackle.sdk.common.decision.FeatureFlagDecision
 import io.hackle.sdk.common.subscription.HackleSubscriptionStatus
+import io.hackle.sdk.core.internal.metrics.cumulative.CumulativeMetricRegistry
 import io.hackle.sdk.core.model.ValueType
 import io.mockk.Called
 import io.mockk.every
@@ -1006,6 +1009,53 @@ class HackleInvocationTest {
         )
 
         return gson.toJson(map)
+    }
+
+    // function call metric
+
+    private fun CumulativeMetricRegistry.handlerCallCount(className: String, deprecated: String = "false"): Long {
+        return functionCallCount(className, "invoke(request)", visibility = "internal", deprecated = deprecated)
+    }
+
+    @Test
+    fun `function call - handler의 invoke를 internal로 기록한다`() {
+        val registry = attachFunctionCallRegistry()
+        every { app.sessionId } returns "session-1"
+
+        invocation.invoke(createJsonString("getSessionId"))
+
+        assertThat(registry.handlerCallCount("GetSessionIdInvocationHandler"), `is`(1L))
+        assertThat(registry.functionCallCount("GetSessionIdInvocationHandler", "invoke(request)"), `is`(0L))
+    }
+
+    @Test
+    fun `function call - invoke를 공유하는 handler는 자신의 클래스 이름으로 기록한다`() {
+        val registry = attachFunctionCallRegistry()
+        every { app.variationDetail(any(), any()) } returns Decision.of(Variation.A, DecisionReason.DEFAULT_RULE)
+        every { app.featureFlagDetail(any(), any()) } returns FeatureFlagDecision.on(DecisionReason.DEFAULT_RULE)
+
+        invocation.invoke(createJsonString("variation", mapOf("experimentKey" to 1)))
+        invocation.invoke(createJsonString("featureFlagDetail", mapOf("featureKey" to 1)))
+        invocation.invoke(
+            createJsonString("updateSmsSubscriptions", mapOf("operations" to mapOf("\$marketing" to "SUBSCRIBED")))
+        )
+
+        assertThat(registry.handlerCallCount("VariationInvocationHandler"), `is`(1L))
+        assertThat(registry.handlerCallCount("VariationDetailInvocationHandler"), `is`(0L))
+        assertThat(registry.handlerCallCount("FeatureFlagDetailInvocationHandler"), `is`(1L))
+        assertThat(registry.handlerCallCount("IsFeatureOnInvocationHandler"), `is`(0L))
+        assertThat(registry.handlerCallCount("UpdateSmsSubscriptionsInvocationHandler"), `is`(1L))
+        assertThat(registry.handlerCallCount("UpdatePushSubscriptionsInvocationHandler"), `is`(0L))
+    }
+
+    @Test
+    fun `function call - SetUserPropertyInvocationHandler는 deprecated로 기록한다`() {
+        val registry = attachFunctionCallRegistry()
+
+        invocation.invoke(createJsonString("setUserProperty", mapOf("key" to "k", "value" to "v")))
+
+        assertThat(registry.handlerCallCount("SetUserPropertyInvocationHandler", deprecated = "true"), `is`(1L))
+        assertThat(registry.handlerCallCount("SetUserPropertyInvocationHandler"), `is`(0L))
     }
 
     // invokeAsync

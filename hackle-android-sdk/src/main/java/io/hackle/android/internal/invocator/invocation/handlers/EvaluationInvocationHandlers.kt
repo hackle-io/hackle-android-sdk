@@ -9,14 +9,20 @@ import io.hackle.android.internal.invocator.invocation.InvocationResponse
 import io.hackle.android.internal.invocator.model.DecisionDto
 import io.hackle.android.internal.invocator.model.FeatureFlagDecisionDto
 import io.hackle.android.internal.invocator.model.toDto
+import io.hackle.android.internal.monitoring.metric.FunctionCallMetrics
+import io.hackle.android.internal.monitoring.metric.FunctionVisibility
 import io.hackle.sdk.common.decision.Decision
 import io.hackle.sdk.common.decision.FeatureFlagDecision
 import io.hackle.sdk.core.model.ValueType
 
 // AB_TEST
 
-internal abstract class AbTestInvocationHandler<R>(private val core: HackleAppCore) : InvocationHandler<R> {
+internal abstract class AbTestInvocationHandler<R>(
+    private val className: String,
+    private val core: HackleAppCore,
+) : InvocationHandler<R> {
     override fun invoke(request: InvocationRequest): InvocationResponse<R> {
+        FunctionCallMetrics.record(className, "invoke(request)", visibility = FunctionVisibility.INTERNAL)
         val p = request.parameters
         val experimentKey = checkParameterNotNull(p.experimentKey(), "experimentKey")
         val context = HackleAppContext.create(request.browserProperties)
@@ -27,19 +33,24 @@ internal abstract class AbTestInvocationHandler<R>(private val core: HackleAppCo
     protected abstract fun transform(decision: Decision): R
 }
 
-internal class VariationInvocationHandler(core: HackleAppCore) : AbTestInvocationHandler<String>(core) {
+internal class VariationInvocationHandler(core: HackleAppCore) :
+    AbTestInvocationHandler<String>("VariationInvocationHandler", core) {
     override fun transform(decision: Decision): String = decision.variation.name
 }
 
 internal class VariationDetailInvocationHandler(core: HackleAppCore) :
-    AbTestInvocationHandler<DecisionDto>(core) {
+    AbTestInvocationHandler<DecisionDto>("VariationDetailInvocationHandler", core) {
     override fun transform(decision: Decision): DecisionDto = decision.toDto()
 }
 
 // FEATURE_FLAG
 
-internal abstract class FeatureFlagInvocationHandler<R>(private val core: HackleAppCore) : InvocationHandler<R> {
+internal abstract class FeatureFlagInvocationHandler<R>(
+    private val className: String,
+    private val core: HackleAppCore,
+) : InvocationHandler<R> {
     override fun invoke(request: InvocationRequest): InvocationResponse<R> {
+        FunctionCallMetrics.record(className, "invoke(request)", visibility = FunctionVisibility.INTERNAL)
         val p = request.parameters
         val featureKey = checkParameterNotNull(p.featureKey(), "featureKey")
         val context = HackleAppContext.create(request.browserProperties)
@@ -50,12 +61,13 @@ internal abstract class FeatureFlagInvocationHandler<R>(private val core: Hackle
     protected abstract fun transform(decision: FeatureFlagDecision): R
 }
 
-internal class IsFeatureOnInvocationHandler(core: HackleAppCore) : FeatureFlagInvocationHandler<Boolean>(core) {
+internal class IsFeatureOnInvocationHandler(core: HackleAppCore) :
+    FeatureFlagInvocationHandler<Boolean>("IsFeatureOnInvocationHandler", core) {
     override fun transform(decision: FeatureFlagDecision): Boolean = decision.isOn
 }
 
 internal class FeatureFlagDetailInvocationHandler(core: HackleAppCore) :
-    FeatureFlagInvocationHandler<FeatureFlagDecisionDto>(core) {
+    FeatureFlagInvocationHandler<FeatureFlagDecisionDto>("FeatureFlagDetailInvocationHandler", core) {
     override fun transform(decision: FeatureFlagDecision): FeatureFlagDecisionDto = decision.toDto()
 }
 
@@ -63,6 +75,7 @@ internal class FeatureFlagDetailInvocationHandler(core: HackleAppCore) :
 
 internal class RemoteConfigInvocationHandler(private val core: HackleAppCore) : InvocationHandler<Any> {
     override fun invoke(request: InvocationRequest): InvocationResponse<Any> {
+        FunctionCallMetrics.record("RemoteConfigInvocationHandler", "invoke(request)", visibility = FunctionVisibility.INTERNAL)
         val p = request.parameters
         val key = checkParameterNotNull(p.key(), "key")
         val context = HackleAppContext.create(request.browserProperties)

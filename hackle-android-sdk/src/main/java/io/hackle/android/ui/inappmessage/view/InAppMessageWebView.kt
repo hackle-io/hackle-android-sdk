@@ -17,7 +17,7 @@ internal class InAppMessageWebView @JvmOverloads constructor(
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
         if (keyCode == KeyEvent.KEYCODE_BACK && InAppMessageUi.instance.isBackButtonDismisses) {
-            messageView?.close()
+            messageView?.closeInternal()
             return true
         }
         return super.onKeyDown(keyCode, event)

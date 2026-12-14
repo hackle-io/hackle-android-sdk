@@ -6,6 +6,7 @@ import android.view.ViewGroup
 import android.view.ViewParent
 import androidx.core.view.children
 import io.hackle.android.internal.inappmessage.present.presentation.InAppMessagePresentationContext
+import io.hackle.android.internal.monitoring.metric.FunctionCallMetrics
 import io.hackle.android.ui.inappmessage.InAppMessageController
 import io.hackle.android.ui.inappmessage.InAppMessageLifecycle
 import io.hackle.android.ui.inappmessage.event.InAppMessageViewEvent
@@ -64,9 +65,18 @@ internal interface InAppMessageView : InAppMessageViewAware, HackleInAppMessageV
     fun publish(lifecycle: InAppMessageLifecycle)
 
     /**
-     * Closes the [InAppMessageView]
+     * Closes the [InAppMessageView]. Called by the app through [HackleInAppMessageView].
+     * The SDK itself closes the view with [closeInternal].
      */
     override fun close() {
+        FunctionCallMetrics.record("HackleInAppMessageView", "close()")
+        closeInternal()
+    }
+
+    /**
+     * Closes the [InAppMessageView]
+     */
+    fun closeInternal() {
         controller.close()
     }
 

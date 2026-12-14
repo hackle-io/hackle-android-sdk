@@ -9,6 +9,7 @@ import io.hackle.android.internal.application.lifecycle.ApplicationLifecycleMana
 import io.hackle.android.internal.context.HackleAppContext
 import io.hackle.android.internal.invocator.web.HackleJavascriptInterface
 import io.hackle.android.internal.model.Sdk
+import io.hackle.android.internal.monitoring.metric.FunctionCallMetrics
 import io.hackle.android.internal.remoteconfig.HackleRemoteConfigImpl
 import io.hackle.android.internal.task.TaskExecutors
 import io.hackle.android.ui.explorer.base.HackleUserExplorerService
@@ -38,21 +39,33 @@ class HackleApp internal constructor(
      *
      * @return the current device ID
      */
-    val deviceId: String get() = hackleAppCore.deviceId
+    val deviceId: String
+        get() {
+            FunctionCallMetrics.record("HackleApp", "deviceId")
+            return hackleAppCore.deviceId
+        }
 
     /**
      * Current session ID. If session is unavailable, returns "0.ffffffff"
      *
      * @return the current session ID
      */
-    val sessionId: String get() = hackleAppCore.sessionId
+    val sessionId: String
+        get() {
+            FunctionCallMetrics.record("HackleApp", "sessionId")
+            return hackleAppCore.sessionId
+        }
 
     /**
      * Current user.
      *
      * @return the current [User] instance
      */
-    val user: User get() = hackleAppCore.user
+    val user: User
+        get() {
+            FunctionCallMetrics.record("HackleApp", "user")
+            return hackleAppCore.user
+        }
 
     /**
      * Get displayed InAppMessage view.
@@ -60,7 +73,11 @@ class HackleApp internal constructor(
      * @return [HackleInAppMessageView],
      *         null if there is no displayed InAppMessage
      */
-    val displayedInAppMessageView: HackleInAppMessageView? get() = hackleAppCore.currentInAppMessageView
+    val displayedInAppMessageView: HackleInAppMessageView?
+        get() {
+            FunctionCallMetrics.record("HackleApp", "displayedInAppMessageView")
+            return hackleAppCore.currentInAppMessageView
+        }
 
     /**
      * Whether opt-out tracking is currently enabled.
@@ -68,7 +85,11 @@ class HackleApp internal constructor(
      *
      * @return true if the user has opted out of tracking
      */
-    val isOptOutTracking: Boolean get() = hackleAppCore.isOptOutTracking
+    val isOptOutTracking: Boolean
+        get() {
+            FunctionCallMetrics.record("HackleApp", "isOptOutTracking")
+            return hackleAppCore.isOptOutTracking
+        }
 
     internal val userExplorerService: HackleUserExplorerService get() = hackleAppCore.userExplorerService
 
@@ -78,6 +99,7 @@ class HackleApp internal constructor(
      * This is typically used for debugging purposes to view the current user's state.
      */
     fun showUserExplorer() {
+        FunctionCallMetrics.record("HackleApp", "showUserExplorer()")
         hackleAppCore.showUserExplorer()
     }
 
@@ -85,6 +107,7 @@ class HackleApp internal constructor(
      * Hides the user explorer UI button if it is currently visible.
      */
     fun hideUserExplorer() {
+        FunctionCallMetrics.record("HackleApp", "hideUserExplorer()")
         hackleAppCore.hideUserExplorer()
     }
 
@@ -99,6 +122,7 @@ class HackleApp internal constructor(
      * @param delegate the [HackleDelegate], or null to remove it
      */
     fun setDelegate(delegate: HackleDelegate?) {
+        FunctionCallMetrics.record("HackleApp", "setDelegate(delegate)")
         urlDispatcher.setDelegate(delegate)
     }
 
@@ -110,6 +134,7 @@ class HackleApp internal constructor(
      */
     @JvmOverloads
     fun setUser(user: User, callback: Runnable? = null) {
+        FunctionCallMetrics.record("HackleApp", "setUser(user)", async = true)
         hackleAppCore.setUser(user, callback)
     }
 
@@ -121,6 +146,7 @@ class HackleApp internal constructor(
      */
     @JvmOverloads
     fun setUserId(userId: String?, callback: Runnable? = null) {
+        FunctionCallMetrics.record("HackleApp", "setUserId(userId)", async = true)
         hackleAppCore.setUserId(userId, callback)
     }
 
@@ -132,6 +158,7 @@ class HackleApp internal constructor(
      */
     @JvmOverloads
     fun setDeviceId(deviceId: String, callback: Runnable? = null) {
+        FunctionCallMetrics.record("HackleApp", "setDeviceId(deviceId)", async = true)
         hackleAppCore.setDeviceId(deviceId, callback)
     }
 
@@ -143,6 +170,7 @@ class HackleApp internal constructor(
      */
     @JvmOverloads
     fun updateUserProperties(operations: PropertyOperations, callback: Runnable? = null) {
+        FunctionCallMetrics.record("HackleApp", "updateUserProperties(operations)", async = true)
         hackleAppCore.updateUserProperties(operations, callback)
     }
 
@@ -152,6 +180,7 @@ class HackleApp internal constructor(
      * @param operations a set of [HackleSubscriptionOperations] to apply
      */
     fun updatePushSubscriptions(operations: HackleSubscriptionOperations) {
+        FunctionCallMetrics.record("HackleApp", "updatePushSubscriptions(operations)")
         hackleAppCore.updatePushSubscriptions(operations, HackleAppContext.DEFAULT)
     }
 
@@ -161,6 +190,7 @@ class HackleApp internal constructor(
      * @param operations a set of [HackleSubscriptionOperations] to apply
      */
     fun updateSmsSubscriptions(operations: HackleSubscriptionOperations) {
+        FunctionCallMetrics.record("HackleApp", "updateSmsSubscriptions(operations)")
         hackleAppCore.updateSmsSubscriptions(operations, HackleAppContext.DEFAULT)
     }
 
@@ -170,6 +200,7 @@ class HackleApp internal constructor(
      * @param operations a set of [HackleSubscriptionOperations] to apply
      */
     fun updateKakaoSubscriptions(operations: HackleSubscriptionOperations) {
+        FunctionCallMetrics.record("HackleApp", "updateKakaoSubscriptions(operations)")
         hackleAppCore.updateKakaoSubscriptions(operations, HackleAppContext.DEFAULT)
     }
 
@@ -183,6 +214,7 @@ class HackleApp internal constructor(
      */
     @JvmOverloads
     fun resetUser(callback: Runnable? = null) {
+        FunctionCallMetrics.record("HackleApp", "resetUser()", async = true)
         hackleAppCore.resetUser(callback)
     }
 
@@ -194,6 +226,7 @@ class HackleApp internal constructor(
      */
     @JvmOverloads
     fun setPhoneNumber(phoneNumber: String, callback: Runnable? = null) {
+        FunctionCallMetrics.record("HackleApp", "setPhoneNumber(phoneNumber)", async = true)
         hackleAppCore.setPhoneNumber(phoneNumber, HackleAppContext.DEFAULT, callback)
     }
 
@@ -204,6 +237,7 @@ class HackleApp internal constructor(
      */
     @JvmOverloads
     fun unsetPhoneNumber(callback: Runnable? = null) {
+        FunctionCallMetrics.record("HackleApp", "unsetPhoneNumber()", async = true)
         hackleAppCore.unsetPhoneNumber(HackleAppContext.DEFAULT, callback)
     }
 
@@ -215,7 +249,8 @@ class HackleApp internal constructor(
      * @return the decided [Variation] for the user, or [Variation.CONTROL] if the experiment cannot be decided
      */
     fun variation(experimentKey: Long): Variation {
-        return variationDetail(experimentKey).variation
+        FunctionCallMetrics.record("HackleApp", "variation(experimentKey)")
+        return hackleAppCore.variationDetail(experimentKey, HackleAppContext.DEFAULT).variation
     }
 
     /**
@@ -227,6 +262,7 @@ class HackleApp internal constructor(
      * @return a [Decision] object
      */
     fun variationDetail(experimentKey: Long): Decision {
+        FunctionCallMetrics.record("HackleApp", "variationDetail(experimentKey)")
         return hackleAppCore.variationDetail(experimentKey, HackleAppContext.DEFAULT)
     }
 
@@ -236,6 +272,7 @@ class HackleApp internal constructor(
      * @return a map where key is experimentKey and value is [Decision] result
      */
     fun allVariationDetails(): Map<Long, Decision> {
+        FunctionCallMetrics.record("HackleApp", "allVariationDetails()")
         return hackleAppCore.allVariationDetails(HackleAppContext.DEFAULT)
     }
 
@@ -249,7 +286,8 @@ class HackleApp internal constructor(
      * @since 2.0.0
      */
     fun isFeatureOn(featureKey: Long): Boolean {
-        return featureFlagDetail(featureKey).isOn
+        FunctionCallMetrics.record("HackleApp", "isFeatureOn(featureKey)")
+        return hackleAppCore.featureFlagDetail(featureKey, HackleAppContext.DEFAULT).isOn
     }
 
     /**
@@ -261,6 +299,7 @@ class HackleApp internal constructor(
      * @return a [FeatureFlagDecision] object
      */
     fun featureFlagDetail(featureKey: Long): FeatureFlagDecision {
+        FunctionCallMetrics.record("HackleApp", "featureFlagDetail(featureKey)")
         return hackleAppCore.featureFlagDetail(featureKey, HackleAppContext.DEFAULT)
     }
 
@@ -271,7 +310,8 @@ class HackleApp internal constructor(
      * @param eventKey the unique key of the event that occurred. MUST NOT be null
      */
     fun track(eventKey: String) {
-        track(Event.of(eventKey))
+        FunctionCallMetrics.record("HackleApp", "track(eventKey)")
+        hackleAppCore.track(Event.of(eventKey), HackleAppContext.DEFAULT)
     }
 
     /**
@@ -280,6 +320,7 @@ class HackleApp internal constructor(
      * @param event  the [Event] that occurred. MUST NOT be null
      */
     fun track(event: Event) {
+        FunctionCallMetrics.record("HackleApp", "track(event)")
         hackleAppCore.track(event, HackleAppContext.DEFAULT)
     }
 
@@ -301,6 +342,7 @@ class HackleApp internal constructor(
      */
     @JvmOverloads
     fun setWebViewBridge(webView: WebView, webViewConfig: HackleWebViewConfig = HackleWebViewConfig.DEFAULT) {
+        FunctionCallMetrics.record("HackleApp", "setWebViewBridge(webView,webViewConfig)")
         val javascriptInterface = HackleJavascriptInterface(this, webViewConfig)
         javascriptInterface.addTo(webView)
     }
@@ -320,6 +362,7 @@ class HackleApp internal constructor(
      * @param listener the listener to set, or null to remove the current listener
      */
     fun setInAppMessageListener(listener: HackleInAppMessageListener?) {
+        FunctionCallMetrics.record("HackleApp", "setInAppMessageListener(listener)")
         InAppMessageUi.instance.setListener(listener)
     }
 
@@ -334,6 +377,7 @@ class HackleApp internal constructor(
      *                    false otherwise. Default is true.
      */
     fun setBackButtonDismissesInAppMessageView(isDismisses: Boolean) {
+        FunctionCallMetrics.record("HackleApp", "setBackButtonDismissesInAppMessageView(isDismisses)")
         InAppMessageUi.instance.setBackButtonDismisses(isDismisses)
     }
 
@@ -344,6 +388,7 @@ class HackleApp internal constructor(
      */
     @JvmOverloads
     fun fetch(callback: Runnable? = null) {
+        FunctionCallMetrics.record("HackleApp", "fetch()", async = true)
         hackleAppCore.fetch(callback)
     }
 
@@ -353,6 +398,7 @@ class HackleApp internal constructor(
      * @param screen the [Screen] to set as current
      */
     fun setCurrentScreen(screen: Screen) {
+        FunctionCallMetrics.record("HackleApp", "setCurrentScreen(screen)")
         hackleAppCore.setCurrentScreen(screen)
     }
 
@@ -369,6 +415,7 @@ class HackleApp internal constructor(
      * @param optOut true to opt out of all event tracking, false to opt back in
      */
     fun setOptOutTracking(optOut: Boolean) {
+        FunctionCallMetrics.record("HackleApp", "setOptOutTracking(optOut)")
         hackleAppCore.setOptOutTracking(optOut)
     }
 
@@ -376,6 +423,7 @@ class HackleApp internal constructor(
      * Closes the HackleApp and releases resources.
      */
     override fun close() {
+        FunctionCallMetrics.record("HackleApp", "close()")
         hackleAppCore.close()
     }
 
@@ -398,7 +446,8 @@ class HackleApp internal constructor(
         ReplaceWith("variation(experimentKey)")
     )
     fun variation(experimentKey: Long, defaultVariation: Variation): Variation {
-        return variation(experimentKey)
+        FunctionCallMetrics.record("HackleApp", "variation(experimentKey,defaultVariation)", deprecated = true)
+        return hackleAppCore.variationDetail(experimentKey, HackleAppContext.DEFAULT).variation
     }
 
     /**
@@ -415,7 +464,8 @@ class HackleApp internal constructor(
         ReplaceWith("variationDetail(experimentKey)")
     )
     fun variationDetail(experimentKey: Long, defaultVariation: Variation): Decision {
-        return variationDetail(experimentKey)
+        FunctionCallMetrics.record("HackleApp", "variationDetail(experimentKey,defaultVariation)", deprecated = true)
+        return hackleAppCore.variationDetail(experimentKey, HackleAppContext.DEFAULT)
     }
 
     /**
@@ -434,6 +484,7 @@ class HackleApp internal constructor(
     )
     @JvmOverloads
     fun setUserProperty(key: String, value: Any?, callback: Runnable? = null) {
+        FunctionCallMetrics.record("HackleApp", "setUserProperty(key,value)", async = true, deprecated = true)
         val operations = PropertyOperations.builder()
             .set(key, value)
             .build()
@@ -467,6 +518,7 @@ class HackleApp internal constructor(
          */
         @JvmStatic
         fun isHacklePushMessage(intent: Intent): Boolean {
+            FunctionCallMetrics.record("HackleApp", "isHacklePushMessage(intent)")
             return NotificationHandler.isHackleIntent(intent)
         }
 

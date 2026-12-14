@@ -61,7 +61,7 @@ internal class InAppMessageHideActionHandlerTest {
             storage.put(any(), (1000 * 60 * 60 * 24) + 42)
         }
         verify(exactly = 1) {
-            view.close()
+            view.closeInternal()
         }
     }
 
@@ -85,7 +85,7 @@ internal class InAppMessageHideActionHandlerTest {
             storage.put(any(), 142)
         }
         verify(exactly = 1) {
-            view.close()
+            view.closeInternal()
         }
     }
 
@@ -108,7 +108,7 @@ internal class InAppMessageHideActionHandlerTest {
             storage.put(any(), any())
         }
         verify(exactly = 1) {
-            view.close()
+            view.closeInternal()
         }
     }
 }
