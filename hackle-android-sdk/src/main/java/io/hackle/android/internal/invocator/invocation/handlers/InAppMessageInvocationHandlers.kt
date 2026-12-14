@@ -42,7 +42,7 @@ internal class CloseInAppMessageViewInvocationHandler(
         val view = core.getInAppMessageView(viewId) ?: return InvocationResponse.success()
         runOnUiThread {
             try {
-                view.dismiss()
+                view.closeInternal()
             } catch (e: Throwable) {
                 log.error(e) { "Failed to close InAppMessageView invocation. viewId=[$viewId]" }
             }

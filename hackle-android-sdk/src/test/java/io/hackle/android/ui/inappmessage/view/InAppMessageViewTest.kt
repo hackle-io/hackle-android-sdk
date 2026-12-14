@@ -91,12 +91,12 @@ class InAppMessageViewTest {
     }
 
     @Test
-    fun `dismiss closes the controller without recording function call`() {
+    fun `closeInternal closes the controller without recording function call`() {
         // given
         val registry = attachFunctionCallRegistry()
 
         // when
-        view.dismiss()
+        view.closeInternal()
 
         // then
         expectThat(registry.functionCallCount("HackleInAppMessageView", "close()")).isEqualTo(0)

@@ -34,7 +34,7 @@ internal class InAppMessageCloseActionHandlerTest {
 
         // then
         verify(exactly = 1) {
-            view.dismiss()
+            view.closeInternal()
         }
     }
 }

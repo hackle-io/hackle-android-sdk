@@ -34,7 +34,7 @@ internal abstract class InAppMessageBaseView @JvmOverloads constructor(
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
         if (keyCode == KeyEvent.KEYCODE_BACK && InAppMessageUi.instance.isBackButtonDismisses) {
-            dismiss()
+            closeInternal()
             return true
         }
         return super.onKeyDown(keyCode, event)
@@ -91,7 +91,7 @@ internal abstract class InAppMessageBaseView @JvmOverloads constructor(
 
 
 internal fun InAppMessageView.createCloseListener(): OnClickListener {
-    return OnClickListener { dismiss() }
+    return OnClickListener { closeInternal() }
 }
 
 internal fun InAppMessageView.createButtonClickListener(button: InAppMessage.Message.Button): OnClickListener {

@@ -66,17 +66,17 @@ internal interface InAppMessageView : InAppMessageViewAware, HackleInAppMessageV
 
     /**
      * Closes the [InAppMessageView]. Called by the app through [HackleInAppMessageView].
-     * The SDK itself closes the view with [dismiss].
+     * The SDK itself closes the view with [closeInternal].
      */
     override fun close() {
         FunctionCallMetrics.record("HackleInAppMessageView", "close()")
-        dismiss()
+        closeInternal()
     }
 
     /**
      * Closes the [InAppMessageView]
      */
-    fun dismiss() {
+    fun closeInternal() {
         controller.close()
     }
 

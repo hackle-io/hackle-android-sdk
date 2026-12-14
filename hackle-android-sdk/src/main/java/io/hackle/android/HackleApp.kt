@@ -518,7 +518,7 @@ class HackleApp internal constructor(
          */
         @JvmStatic
         fun isHacklePushMessage(intent: Intent): Boolean {
-        FunctionCallMetrics.record("HackleApp", "isHacklePushMessage(intent)")
+            FunctionCallMetrics.record("HackleApp", "isHacklePushMessage(intent)")
             return NotificationHandler.isHackleIntent(intent)
         }
 

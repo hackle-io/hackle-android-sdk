@@ -74,7 +74,7 @@ internal class CloseInAppMessageViewInvocationHandlerTest : AbstractInvocationHa
             TaskExecutors.runOnUiThread(any())
         }
         verify(exactly = 1) {
-            view.dismiss()
+            view.closeInternal()
         }
     }
 
@@ -82,7 +82,7 @@ internal class CloseInAppMessageViewInvocationHandlerTest : AbstractInvocationHa
     fun `when view close throws throwable then invocation should not crash`() {
         // given
         val view = mockk<InAppMessageView>()
-        every { view.dismiss() } throws AssertionError("boom")
+        every { view.closeInternal() } throws AssertionError("boom")
         every { core.getInAppMessageView(any()) } returns view
 
         val request = request(InvocationCommand.CLOSE_IN_APP_MESSAGE_VIEW, mapOf("viewId" to "view-id"))
@@ -96,7 +96,7 @@ internal class CloseInAppMessageViewInvocationHandlerTest : AbstractInvocationHa
             get { data }.isNull()
         }
         verify(exactly = 1) {
-            view.dismiss()
+            view.closeInternal()
         }
     }
 }
